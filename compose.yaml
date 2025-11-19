@@ -1,0 +1,6 @@
+services:
+  aimovierecomendationsystem:
+    image: aimovierecomendationsystem
+    build:
+      context: .
+      dockerfile: ./Dockerfile

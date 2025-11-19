@@ -1,0 +1,76 @@
+# === Python / Virtual Environment ===
+venv/
+.venv/
+env/
+ENV/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+pip-selfcheck.json
+pyvenv.cfg
+
+# Virtualenv directories (Windows/Linux/macOS)
+bin/
+include/
+lib/
+lib64/
+Scripts/
+Local/
+Share/
+
+# === Project-specific ===
+# Your processed data and trained models (these are huge!)
+data/raw/      # ← Only if you accidentally commit raw MovieLens files
+data/processed/
+data/*.pkl
+data/*.csv     # ← if you have small CSVs, remove this line
+# models/
+*.joblib
+*.pkl
+*.h5
+*.pt
+
+# Database (SQLite if you ever use it)
+*.db
+*.sqlite3
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS-specific
+.DS_Store
+Thumbs.db
+desktop.ini
+main.py
+
+# Logs
+*.log
+logs/
+
+# FastAPI / Uvicorn
+*.pid
+uvicorn.log
+
+# Build / Dist
+dist/
+build/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Temporary
+tmp/
+temp/
