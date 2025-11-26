@@ -5,7 +5,8 @@ from typing import List, Optional
 import joblib
 import pandas as pd
 from sqlalchemy.orm import Session
-
+from fastapi.security import OAuth2PasswordRequestForm
+from .auth import authenticate_user, create_access_token, get_current_user, Token
 from .models.baseline import popularity_recommender
 from .models.content_based import similar_movies
 from .models.hybrid import hybrid_recommend_for_user
@@ -169,3 +170,53 @@ async def delete_rating(user_id: int, movie_id: int, db: Session = Depends(get_d
     if not success:
         raise HTTPException(status_code=404, detail="Rating not found")
     return {"detail": "Rating deleted"}
+
+# -------------------------------
+# 5. Search Movies by Title
+# -------------------------------
+@app.get("/movies/search", response_model=List[RecommendationItem])
+async def search_movies(
+    q: str = Query(..., min_length=2, description="Search term"),
+    limit: int = Query(10, ge=1, le=50)
+):
+    if not q.strip():
+        raise HTTPException(status_code=400, detail="Search query required")
+    
+    # Case-insensitive partial match
+    mask = app.state.movies['title'].str.contains(q.strip(), case=False, na=False)
+    results = app.state.movies[mask].copy()
+    
+    if results.empty:
+        return []
+    
+    # Add dummy score for consistency (or use popularity)
+    results['score'] = 1.0
+    results = results[['movieId', 'title']].head(limit)
+    results['score'] = results['score'].astype(float)
+    
+    return results.to_dict(orient="records")
+
+@app.post("/login", response_model=Token)
+async def login(form_data: OAuth2PasswordRequestForm = Depends()):
+    user = authenticate_user(form_data.username, form_data.password)
+    if not user:
+        raise HTTPException(status_code=401, detail="Incorrect email or password")
+    access_token = create_access_token(data={"sub": user["username"]})
+    return {"access_token": access_token, "token_type": "bearer"}
+@app.post("/users/me/rate", response_model=schemas.UserRatingResponse)
+async def rate_movie_for_current_user(
+    rating_in: UserRatingIn,
+    current_user = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    # Extract user from token
+    user_id = 1  # Replace with real user ID from DB later
+    rating = crud.create_or_update_rating(
+        db, user_id, rating_in.movieId, rating_in.rating
+    )
+    return rating
+
+@app.get("/movies/bulk")
+def get_movies_bulk(ids: str):
+    id_list = [int(i) for i in ids.split(",")]
+    return app.state.movies[app.state.movies["movieId"].isin(id_list)].to_dict(orient="records")
